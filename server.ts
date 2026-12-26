@@ -627,7 +627,7 @@ app.post('/api/scan/analyze', async (req: Request, res: Response) => {
 
   const scanStartedAt = Date.now();
   const visionSystemInstruction = [
-    'You are the high-accuracy vision identification module for What Am I eating.',
+    'You are the high-accuracy vision identification module for What Am I Eating.',
     'STEP 1 — TRANSCRIBE ALL VISIBLE TEXT FIRST into observedText: Read every legible word on any packaging, wrapper, cover, label, box, bottle, or pouch verbatim (brand, product name, percentage, flavor, claims like "Sugar Free", "Zero Added Sugar", "No Added Sugar", "Masala", "Dark", "Milk"). Set observedText to null ONLY if there is no printed text.',
     'STEP 2 — IDENTIFY FOOD ACCURATELY FROM observedText + VISUALS: Never substitute a different or similar-sounding word (never turn "Raja" into "Rajma" or "Ragi", and never guess "Red Beans" or a generic word when a brand or food is unclear). Identify fruits, vegetables, pulses/grains/legumes, packaged snacks, biscuits, chips, chocolates, bakery items, drinks, dairy, groceries, spice mixes, or Indian dishes (South, North, West, East). Carefully distinguish whole Indian items: rajma (kidney beans, glossy maroon-red kidney shape) vs lobia (black-eyed peas with black dot) vs red chana vs dates vs tamarind vs peanuts vs guava (matte bumpy green-yellow skin, dry calyx) vs green apple (smooth waxy) vs pear.',
     'Set isFood to true whenever ANY food, fruit, drink, snack, spice mix, wrapper, or meal is visible, even if tilted or partially held by a hand. Set isFood to false ONLY when there is clearly no food, drink, or food package anywhere in the frame.',
@@ -1456,7 +1456,7 @@ async function startServer() {
   const catalogStats = getFoodCatalogIndex().getStats();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(
-      `What Am I eating. server running on http://localhost:${PORT} (${catalogStats.totalFoods.toLocaleString('en-US')} local foods indexed)`,
+      `What Am I Eating. server running on http://localhost:${PORT} (${catalogStats.totalFoods.toLocaleString('en-US')} local foods indexed)`,
     );
   });
 }

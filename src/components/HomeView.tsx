@@ -1,15 +1,27 @@
 import { useState } from 'react';
 import {
+  AlertCircle,
   ArrowRight,
   Camera,
+  CheckCircle2,
+  ChevronDown,
   ChevronRight,
+  Database,
+  Dna,
+  HeartPulse,
   ListOrdered,
   Play,
+  Plus,
 } from 'lucide-react';
-import heroFoodScan from '../assets/images/hero_food_scan_1798089109131.jpg';
+import scannerFreshHero from '../assets/images/scanner_fresh_hero_1798306691181.jpg';
+import basketSouthIndian from '../assets/images/basket_south_indian_1798306690339.jpg';
+import basketFruitsSnacks from '../assets/images/basket_fruits_snacks_1798306691205.jpg';
+import basketGroceriesPantry from '../assets/images/basket_groceries_pantry_1798306689990.jpg';
 import { resolveFamilyConditionGuides } from '../data/geneticGuidance';
-import { classifyVitals } from '../lib/vitalsGuidance';
-import { AppScreen, FoodEvaluationRecord, HealthProfile } from '../types/health';
+import { classifyVitals, getVitalGuidanceNote } from '../lib/vitalsGuidance';
+import { AppScreen, FoodEvaluationRecord, GuidanceLevel, HealthProfile } from '../types/health';
+import { FoodCategoryIcon } from './FoodCategoryIcon';
+import { VitalsEmptyConstellation } from './VitalsEmptyConstellation';
 
 interface HomeViewProps {
   profile: HealthProfile;
@@ -33,11 +45,93 @@ function formatShortDate(iso: string): string {
   }
 }
 
+function CircularAlignmentRing({ pct }: { pct: number | null }) {
+  const value = pct ?? 0;
+  const r = 21;
+  const c = 2 * Math.PI * r;
+  const offset = c - (value / 100) * c;
+
+  return (
+    <div className="relative flex h-13 w-13 shrink-0 items-center justify-center" aria-hidden="true">
+      <svg className="h-13 w-13 -rotate-90" viewBox="0 0 52 52">
+        <circle cx="26" cy="26" r={r} fill="none" stroke="#D1FAE5" strokeWidth="5" />
+        {pct !== null && (
+          <circle
+            cx="26"
+            cy="26"
+            r={r}
+            fill="none"
+            stroke="#10B981"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={offset}
+          />
+        )}
+      </svg>
+      <span className="absolute font-mono text-[11px] font-bold tabular-nums text-[#047857]">
+        {pct !== null ? `${pct}%` : '—'}
+      </span>
+    </div>
+  );
+}
+
+function GuidancePill({ verdict, label }: { verdict: FoodEvaluationRecord['verdict']; label: string }) {
+  if (verdict === 'suitable') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-semibold text-[#047857] whitespace-nowrap">
+        <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+    );
+  }
+  if (verdict === 'caution') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-semibold text-[#B45309] whitespace-nowrap">
+        <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+    );
+  }
+  if (verdict === 'avoid') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-0.5 text-xs font-semibold text-[#B91C1C] whitespace-nowrap">
+        <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center rounded-full border border-line bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold text-ink-secondary whitespace-nowrap">
+      {label}
+    </span>
+  );
+}
+
+function SourcePill({ source, label }: { source: FoodEvaluationRecord['provenance']['source']; label: string }) {
+  if (source === 'ai_estimate') {
+    return (
+      <span className="inline-flex items-center rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-2.5 py-0.5 text-xs font-medium text-[#6D28D9] whitespace-nowrap">
+        {label}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-xs font-medium text-[#1D4ED8] whitespace-nowrap">
+      {label}
+    </span>
+  );
+}
+
 export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: HomeViewProps) {
   const [activeTab, setActiveTab] = useState<SnapshotTab>('vitals');
+  const [expandedVitalId, setExpandedVitalId] = useState<string | null>(null);
+  const [recentFilter, setRecentFilter] = useState<'all' | GuidanceLevel>('all');
   const [imgFailed, setImgFailed] = useState(false);
 
-  const recentScans = history.slice(0, 6);
+  const filteredHistory =
+    recentFilter === 'all' ? history : history.filter((item) => item.verdict === recentFilter);
+  const recentScans = filteredHistory.slice(0, 6);
   const alignedCount = history.filter((item) => item.verdict === 'suitable').length;
   const cautionCount = history.filter((item) => item.verdict === 'caution').length;
   const avoidCount = history.filter((item) => item.verdict === 'avoid').length;
@@ -67,12 +161,12 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
   const avoidWidth = history.length > 0 ? (avoidCount / history.length) * 100 : 0;
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-7xl bg-white px-4 py-6 pb-24 sm:px-6 lg:px-8">
       {/* Page Header Row */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Overview</h1>
-          <p className="mt-1 text-sm text-ink-muted">
+          <h1 className="text-[28px] font-bold tracking-tight text-ink">Overview</h1>
+          <p className="mt-0.5 text-sm text-ink-muted">
             {profile.name} · Age <span className="font-mono tabular-nums">{profile.age}</span>
             {profile.vitals?.measuredAt ? ` · Latest readings ${profile.vitals.measuredAt}` : ''}
           </p>
@@ -82,15 +176,15 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
           <button
             type="button"
             onClick={() => onNavigate('compare')}
-            className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-line bg-surface px-4 text-[13px] font-medium text-ink transition-colors hover:border-line-strong hover:bg-surface-subtle whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-line bg-white px-4 text-[13px] font-semibold text-ink shadow-xs transition-all hover:border-line-strong hover:bg-sidebar active:scale-[0.98] whitespace-nowrap"
           >
-            <ListOrdered className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <ListOrdered className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
             <span>Rank 8+ Foods</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigate('scanner')}
-            className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-accent px-4 text-[13px] font-semibold text-white transition-colors hover:bg-accent-hover whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#4F46E5] px-4 text-[13px] font-semibold text-white shadow-[0_2px_10px_rgba(37,99,235,0.28)] transition-all hover:from-[#1D4ED8] hover:to-[#4338CA] active:scale-[0.98] whitespace-nowrap"
           >
             <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
             <span>Start Live Scan</span>
@@ -98,122 +192,146 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
         </div>
       </div>
 
-      {/* Unified Enterprise 4-Column KPI Strip */}
-      <section
-        aria-label="Health summary"
-        className="mt-6 grid divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x"
-      >
+      {/* 4 Brand-Kit Soft Tinted KPI Cards */}
+      <section aria-label="Health summary" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <button
           type="button"
           onClick={() => onNavigate('history')}
-          className="group flex flex-col justify-between px-5 py-4 text-left transition-colors hover:bg-surface-subtle/60 sm:border-r sm:border-b sm:border-line xl:border-r-0 xl:border-b-0"
+          className="group flex flex-col justify-between rounded-2xl border border-[#DBEAFE] bg-[#F0F7FF] p-5 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#93C5FD] hover:shadow-md active:scale-[0.99]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-ink-muted">Total evaluations</span>
+            <span className="text-[13px] font-semibold text-[#1E3A8A]">Total evaluations</span>
             <ChevronRight
-              className="h-4 w-4 text-line-strong transition-colors group-hover:text-accent"
+              className="h-4 w-4 text-[#60A5FA] transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </div>
-          <div className="mt-2 flex items-baseline gap-2.5">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-ink">
+          <div className="mt-3">
+            <span className="font-display text-3xl font-bold tabular-nums text-ink">
               {history.length}
             </span>
-            <span className="text-xs text-ink-muted">
-              {history.length === 0
-                ? 'Ready to scan'
-                : avoidCount > 0
-                  ? `${avoidCount} alert${avoidCount === 1 ? '' : 's'}`
-                  : 'No alerts'}
-            </span>
+            <div className="mt-2">
+              {avoidCount > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#FECACA] bg-[#FEE2E2] px-2.5 py-0.5 text-xs font-semibold text-[#B91C1C]">
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  {avoidCount} alert{avoidCount === 1 ? '' : 's'}
+                </span>
+              ) : (
+                <span className="inline-flex items-center rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-medium text-[#1D4ED8]">
+                  {history.length === 0 ? 'Ready to scan' : 'No alerts'}
+                </span>
+              )}
+            </div>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('history')}
-          className="group flex flex-col justify-between px-5 py-4 text-left transition-colors hover:bg-surface-subtle/60 sm:border-b sm:border-line xl:border-b-0"
+          className="group flex flex-col justify-between rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-5 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#6EE7B7]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-ink-muted">Aligned choices</span>
+            <span className="text-[13px] font-semibold text-[#065F46]">Aligned choices</span>
             <ChevronRight
-              className="h-4 w-4 text-line-strong transition-colors group-hover:text-accent"
+              className="h-4 w-4 text-[#34D399] transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </div>
-          <div className="mt-2 flex items-baseline gap-2.5">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-ink">
-              {alignedPct !== null ? `${alignedPct}%` : '—'}
-            </span>
-            <span className="text-xs text-ink-muted">
-              {history.length > 0 ? `${alignedCount} of ${history.length}` : 'No scans yet'}
-            </span>
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <div>
+              <span className="font-display text-3xl font-bold tabular-nums text-ink">
+                {alignedPct !== null ? `${alignedPct}%` : '—'}
+              </span>
+              <p className="mt-1 text-xs font-medium text-[#047857]">
+                {history.length > 0 ? `${alignedCount} of ${history.length}` : 'No scans yet'}
+              </p>
+            </div>
+            <CircularAlignmentRing pct={alignedPct} />
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('genetic')}
-          className="group flex flex-col justify-between px-5 py-4 text-left transition-colors hover:bg-surface-subtle/60 sm:border-r sm:border-line xl:border-r-0"
+          className="group flex flex-col justify-between rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] p-5 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#C4B5FD]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-ink-muted">Family conditions</span>
+            <span className="text-[13px] font-semibold text-[#5B21B6]">Family conditions</span>
             <ChevronRight
-              className="h-4 w-4 text-line-strong transition-colors group-hover:text-accent"
+              className="h-4 w-4 text-[#A78BFA] transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </div>
-          <div className="mt-2 flex items-baseline gap-2.5">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-ink">
-              {familyHistory.length}
-            </span>
-            <span className="text-xs text-ink-muted">
-              {familyHistory.length === 0 ? 'Add family history' : 'tracked for triggers'}
-            </span>
+          <div className="mt-3">
+            <div className="flex items-baseline gap-2">
+              <span className="font-display text-3xl font-bold tabular-nums text-ink">
+                {familyHistory.length}
+              </span>
+              <span className="text-xs font-medium text-[#6D28D9]">tracked for triggers</span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {familyHistory.length > 0 ? (
+                familyHistory.slice(0, 2).map((item) => (
+                  <span
+                    key={item}
+                    className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-[#DDD6FE] bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#6D28D9]"
+                  >
+                    <Dna className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item}</span>
+                  </span>
+                ))
+              ) : (
+                <span className="text-xs font-medium text-[#6D28D9]">Add family history</span>
+              )}
+            </div>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('profile')}
-          className="group flex flex-col justify-between px-5 py-4 text-left transition-colors hover:bg-surface-subtle/60"
+          className="group flex flex-col justify-between rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] p-5 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#FDBA74]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-ink-muted">Health readings</span>
+            <span className="text-[13px] font-semibold text-[#9A3412]">Health readings</span>
             <ChevronRight
-              className="h-4 w-4 text-line-strong transition-colors group-hover:text-accent"
+              className="h-4 w-4 text-[#FB923C] transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </div>
-          <div className="mt-2 flex items-baseline gap-2.5">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-ink">
-              {vitalBadges.length}
-            </span>
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <div>
+              <span className="font-display text-3xl font-bold tabular-nums text-ink">
+                {vitalBadges.length}
+              </span>
+              <p className="mt-1 text-xs font-medium text-[#C2410C]">
+                {vitalBadges.length === 0
+                  ? 'Add readings'
+                  : elevatedVitalsCount > 0
+                    ? `${elevatedVitalsCount} outside typical`
+                    : 'All in range'}
+              </p>
+            </div>
             <span
-              className={`text-xs ${
-                elevatedVitalsCount > 0 ? 'font-medium text-caution' : 'text-ink-muted'
-              }`}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FBBF24] to-[#F97316] text-white shadow-[0_4px_10px_rgba(249,115,22,0.28)]"
+              aria-hidden="true"
             >
-              {vitalBadges.length === 0
-                ? 'Add readings'
-                : elevatedVitalsCount > 0
-                  ? `${elevatedVitalsCount} outside typical`
-                  : 'All in range'}
+              <HeartPulse className="h-6 w-6" />
             </span>
           </div>
         </button>
       </section>
 
-      {/* Main 2-Column Enterprise Grid */}
-      <section className="mt-6 grid items-stretch gap-6 lg:grid-cols-12">
-        {/* Left: Personal Health Snapshot with Underline Tabs & Tables */}
-        <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:col-span-7">
+      {/* Main 2-Column Grid */}
+      <section className="mt-6 grid items-stretch gap-5 lg:grid-cols-12">
+        {/* Left: Personal Health Snapshot Card */}
+        <div className="ui-card flex flex-col justify-between overflow-hidden rounded-2xl lg:col-span-7">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 pt-3 sm:px-5 sm:pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">
               <div
                 role="tablist"
                 aria-label="Personal health snapshot"
-                className="flex max-w-full items-center gap-4 overflow-x-auto sm:gap-5"
+                className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-[#F3F4F6] p-1"
               >
                 {(
                   [
@@ -234,16 +352,16 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
                       type="button"
                       aria-selected={active}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-[13px] transition-colors whitespace-nowrap sm:pb-3 ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
                         active
-                          ? 'border-accent font-semibold text-accent'
-                          : 'border-transparent font-medium text-ink-muted hover:text-ink'
+                          ? 'bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white shadow-xs'
+                          : 'text-ink-secondary hover:text-ink'
                       }`}
                     >
                       <span>{tab.label}</span>
                       <span
-                        className={`font-mono text-xs tabular-nums ${
-                          active ? 'text-accent' : 'text-ink-muted'
+                        className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[10px] tabular-nums ${
+                          active ? 'bg-white/25 text-white' : 'bg-[#E5E7EB] text-ink-secondary'
                         }`}
                       >
                         {tab.count}
@@ -256,14 +374,14 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
               <button
                 type="button"
                 onClick={() => onNavigate(activeTab === 'genetic' ? 'genetic' : 'profile')}
-                className="mb-2.5 inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent hover:text-accent-hover whitespace-nowrap sm:mb-3"
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent hover:text-accent-hover whitespace-nowrap"
               >
                 <span>
                   {activeTab === 'genetic'
                     ? 'Manage list'
                     : activeTab === 'vitals'
                       ? vitalBadges.length > 0
-                        ? 'Update'
+                        ? 'Update readings'
                         : 'Add readings'
                       : 'Edit profile'}
                 </span>
@@ -274,80 +392,107 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
             {activeTab === 'vitals' && (
               <div className="p-5">
                 {vitalBadges.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-line bg-canvas px-5 py-6">
-                    <p className="text-sm font-semibold text-ink">No health readings recorded yet</p>
-                    <p className="mt-1 max-w-lg text-[13px] leading-relaxed text-ink-muted">
+                  <div className="flex flex-col items-center justify-center py-6 text-center">
+                    <VitalsEmptyConstellation />
+                    <p className="mt-3 text-base font-bold text-ink">
+                      No health readings recorded yet
+                    </p>
+                    <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-ink-muted">
                       Record optional HbA1c, fasting or post-meal sugar, blood pressure, cholesterol,
                       TSH, or uric acid so food evaluations adjust to your numbers automatically.
                     </p>
                     <button
                       type="button"
                       onClick={() => onNavigate('profile')}
-                      className="mt-3 text-[13px] font-semibold text-accent hover:text-accent-hover"
+                      className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#4F46E5] px-5 text-[13px] font-semibold text-white shadow-[0_2px_10px_rgba(37,99,235,0.28)] transition-all hover:from-[#1D4ED8] hover:to-[#4338CA]"
                     >
-                      Add health readings
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      <span>Add health readings</span>
                     </button>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-left text-[13px]">
-                      <thead>
-                        <tr className="border-b border-line text-xs font-medium text-ink-muted">
-                          <th className="py-2 pr-4 font-medium">Reading</th>
-                          <th className="py-2 pr-4 text-right font-medium">Value</th>
-                          <th className="py-2 text-right font-medium">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line">
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-medium text-ink-muted">
+                      Tap any reading to view reference range context and how scans adapt.
+                    </p>
+                    <div className="overflow-hidden rounded-xl border border-line">
+                      <ul className="divide-y divide-line">
                         {vitalBadges.map((badge) => {
-                          const stateClass =
+                          const pillClass =
                             badge.status === 'high'
-                              ? 'text-danger'
+                              ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
                               : badge.status === 'elevated' || badge.status === 'low'
-                                ? 'text-caution'
-                                : 'text-ok';
+                                ? 'bg-[#FFF7ED] text-[#B45309] border-[#FED7AA]'
+                                : 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]';
+                          const isExpanded = expandedVitalId === badge.id;
+                          const note = getVitalGuidanceNote(badge.id);
                           return (
-                            <tr key={badge.id}>
-                              <td className="py-2.5 pr-4 font-medium text-ink">{badge.label}</td>
-                              <td className="py-2.5 pr-4 text-right font-mono font-medium tabular-nums text-ink">
-                                {badge.valueText}
-                              </td>
-                              <td className={`py-2.5 text-right text-xs font-semibold ${stateClass}`}>
-                                {badge.statusLabel}
-                              </td>
-                            </tr>
+                            <li key={badge.id} className="bg-white">
+                              <button
+                                type="button"
+                                aria-expanded={isExpanded}
+                                onClick={() => setExpandedVitalId(isExpanded ? null : badge.id)}
+                                className="flex w-full items-center justify-between gap-2 px-3 py-3 text-left text-[12.5px] transition-colors hover:bg-[#F8FAFC] sm:gap-3 sm:px-4 sm:text-[13px]"
+                              >
+                                <span className="min-w-0 truncate font-medium text-ink">
+                                  {badge.label}
+                                </span>
+                                <span className="flex shrink-0 items-center gap-2 sm:gap-3">
+                                  <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-ink">
+                                    {badge.valueText}
+                                  </span>
+                                  <span
+                                    className={`inline-flex rounded-full border px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap sm:text-[11px] ${pillClass}`}
+                                  >
+                                    {badge.statusLabel}
+                                  </span>
+                                  <ChevronDown
+                                    className={`h-4 w-4 shrink-0 text-ink-muted transition-transform duration-200 ${
+                                      isExpanded ? 'rotate-180 text-accent' : ''
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                </span>
+                              </button>
+                              {isExpanded && (
+                                <div className="animate-fade-panel border-t border-line bg-[#F8FAFC] px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+                                  <p className="font-medium text-ink">{note.typicalRange}</p>
+                                  <p className="mt-1">{note.scanTip}</p>
+                                </div>
+                              )}
+                            </li>
                           );
                         })}
-                      </tbody>
-                    </table>
+                      </ul>
+                    </div>
                   </div>
                 )}
               </div>
             )}
 
             {activeTab === 'conditions' && (
-              <dl className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs font-medium text-ink-muted">Conditions</dt>
-                  <dd className="mt-1 text-sm text-ink">
+              <dl className="grid gap-3 p-5 sm:grid-cols-2">
+                <div className="rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] p-4">
+                  <dt className="text-xs font-semibold text-[#6D28D9]">Conditions</dt>
+                  <dd className="mt-1 text-sm font-medium text-ink">
                     {profile.conditions.length > 0 ? profile.conditions.join(', ') : 'None selected'}
                   </dd>
                 </div>
-                <div>
-                  <dt className="text-xs font-medium text-ink-muted">Health goals</dt>
-                  <dd className="mt-1 text-sm text-ink">
+                <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-4">
+                  <dt className="text-xs font-semibold text-[#047857]">Health goals</dt>
+                  <dd className="mt-1 text-sm font-medium text-ink">
                     {profile.goals.length > 0 ? profile.goals.join(', ') : 'None selected'}
                   </dd>
                 </div>
-                <div>
-                  <dt className="text-xs font-medium text-ink-muted">Allergies</dt>
-                  <dd className="mt-1 text-sm text-ink">
+                <div className="rounded-xl border border-[#FED7AA] bg-[#FFF7ED] p-4">
+                  <dt className="text-xs font-semibold text-[#C2410C]">Allergies</dt>
+                  <dd className="mt-1 text-sm font-medium text-ink">
                     {profile.allergies.length > 0 ? profile.allergies.join(', ') : 'None selected'}
                   </dd>
                 </div>
-                <div>
-                  <dt className="text-xs font-medium text-ink-muted">Dietary preferences</dt>
-                  <dd className="mt-1 text-sm text-ink">
+                <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-4">
+                  <dt className="text-xs font-semibold text-[#1D4ED8]">Dietary preferences</dt>
+                  <dd className="mt-1 text-sm font-medium text-ink">
                     {profile.dietaryPreferences.length > 0
                       ? profile.dietaryPreferences.join(', ')
                       : 'None selected'}
@@ -359,28 +504,33 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
             {activeTab === 'genetic' && (
               <div className="p-5">
                 {familyHistory.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-line bg-canvas px-5 py-6">
-                    <p className="text-sm font-semibold text-ink">
-                      Track inherited health conditions
-                    </p>
-                    <p className="mt-1 max-w-lg text-[13px] leading-relaxed text-ink-muted">
+                  <div className="rounded-xl border border-dashed border-[#DDD6FE] bg-[#F5F3FF]/60 px-5 py-7 text-center">
+                    <p className="text-sm font-bold text-ink">Track inherited health conditions</p>
+                    <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
                       Add conditions that run in your family — such as thyroid, diabetes, or high
                       blood pressure — to see trigger foods to avoid and automatic scan alerts.
                     </p>
                     <button
                       type="button"
                       onClick={() => onNavigate('genetic')}
-                      className="mt-3 text-[13px] font-semibold text-accent hover:text-accent-hover"
+                      className="mt-4 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] px-4 text-xs font-semibold text-white shadow-xs"
                     >
                       Configure Genetic Awareness
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <p className="text-[13px] text-ink-muted">
-                      Tracked:{' '}
-                      <span className="font-medium text-ink">{familyHistory.join(', ')}</span>
-                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {familyHistory.map((item) => (
+                        <span
+                          key={item}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1 text-xs font-semibold text-[#6D28D9]"
+                        >
+                          <Dna className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{item}</span>
+                        </span>
+                      ))}
+                    </div>
                     {topAvoidItems.length > 0 && (
                       <div className="overflow-x-auto">
                         <table className="w-full border-collapse text-left text-[13px]">
@@ -396,7 +546,7 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
                               <tr key={`${entry.condition}-${entry.food}`}>
                                 <td className="py-2.5 pr-4 font-medium text-ink">{entry.food}</td>
                                 <td className="py-2.5 pr-4 text-ink-muted">{entry.condition}</td>
-                                <td className="py-2.5 text-ok">{entry.swap}</td>
+                                <td className="py-2.5 font-medium text-[#047857]">{entry.swap}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -409,122 +559,131 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
             )}
           </div>
 
-          {/* Clean Horizontal Proportional Alignment Bar */}
-          <div className="border-t border-line bg-canvas/50 px-5 py-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-ink">Evaluation breakdown</span>
-              <div className="flex flex-wrap items-center gap-4 text-ink-muted">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-sm bg-ok" aria-hidden="true" />
-                  <span>
-                    Aligned{' '}
-                    <span className="font-mono font-semibold tabular-nums text-ink">
-                      {alignedCount}
+          {history.length > 0 && (
+            <div className="border-t border-line bg-[#F8FAFC] px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-ink">Evaluation breakdown</span>
+                <div className="flex flex-wrap items-center gap-3.5 text-ink-secondary">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#10B981]" aria-hidden="true" />
+                    <span>
+                      Aligned{' '}
+                      <span className="font-mono font-semibold tabular-nums text-ink">
+                        {alignedCount}
+                      </span>
                     </span>
                   </span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-sm bg-caution" aria-hidden="true" />
-                  <span>
-                    Review{' '}
-                    <span className="font-mono font-semibold tabular-nums text-ink">
-                      {cautionCount}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#F59E0B]" aria-hidden="true" />
+                    <span>
+                      Review{' '}
+                      <span className="font-mono font-semibold tabular-nums text-ink">
+                        {cautionCount}
+                      </span>
                     </span>
                   </span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-sm bg-danger" aria-hidden="true" />
-                  <span>
-                    Alert{' '}
-                    <span className="font-mono font-semibold tabular-nums text-ink">
-                      {avoidCount}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#EF4444]" aria-hidden="true" />
+                    <span>
+                      Alert{' '}
+                      <span className="font-mono font-semibold tabular-nums text-ink">
+                        {avoidCount}
+                      </span>
                     </span>
                   </span>
-                </span>
+                </div>
+              </div>
+              <div
+                className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]"
+                role="img"
+                aria-label={`Evaluations: ${alignedCount} aligned, ${cautionCount} review, ${avoidCount} alert`}
+              >
+                {alignedWidth > 0 && (
+                  <div className="h-full bg-[#10B981]" style={{ width: `${alignedWidth}%` }} />
+                )}
+                {cautionWidth > 0 && (
+                  <div className="h-full bg-[#F59E0B]" style={{ width: `${cautionWidth}%` }} />
+                )}
+                {avoidWidth > 0 && (
+                  <div className="h-full bg-[#EF4444]" style={{ width: `${avoidWidth}%` }} />
+                )}
               </div>
             </div>
-            <div
-              className="mt-2.5 flex h-2 w-full overflow-hidden rounded bg-line/70"
-              role="img"
-              aria-label={`Evaluations: ${alignedCount} aligned, ${cautionCount} review, ${avoidCount} alert`}
-            >
-              {alignedWidth > 0 && (
-                <div className="h-full bg-ok transition-all" style={{ width: `${alignedWidth}%` }} />
-              )}
-              {cautionWidth > 0 && (
-                <div
-                  className="h-full bg-caution transition-all"
-                  style={{ width: `${cautionWidth}%` }}
-                />
-              )}
-              {avoidWidth > 0 && (
-                <div
-                  className="h-full bg-danger transition-all"
-                  style={{ width: `${avoidWidth}%` }}
-                />
-              )}
-            </div>
-          </div>
+          )}
         </div>
 
-        {/* Right: Clean Scanner Quick-Launch Card */}
-        <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:col-span-5">
-          <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-line bg-surface-subtle">
+        {/* Right: Food Scanner Photo Card */}
+        <div className="ui-card-interactive group flex flex-col overflow-hidden rounded-2xl lg:col-span-5">
+          <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-subtle">
             {!imgFailed ? (
               <img
-                src={heroFoodScan}
-                alt="Fresh produce and packaged groceries ready for nutrition evaluation"
+                src={scannerFreshHero}
+                alt="Fresh halved pink guava, avocado, rolled oats, almonds, pomegranate, and glass water bottle on sunlit marble"
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-surface-subtle">
                 <Camera className="h-10 w-10 text-ink-muted" aria-hidden="true" />
               </div>
             )}
+            <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/95 px-3 py-1 text-xs font-semibold text-ink shadow-sm backdrop-blur-xs">
+              <Database className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+              <span className="font-mono tabular-nums">8,105</span> indexed foods
+            </span>
           </div>
 
           <div className="flex flex-1 flex-col justify-between p-5">
             <div>
-              <h2 className="text-base font-semibold text-ink">Food Scanner</h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-ink-muted">
+              <h2 className="text-lg font-bold text-ink">Food Scanner</h2>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-secondary">
                 Scan a live item, ingredient label, or barcode across{' '}
-                <span className="font-mono font-medium tabular-nums text-ink">8,105</span> indexed
-                foods. Get instant spoken guidance in English or Tamil tailored to your vitals and
-                family history.
+                <span className="font-mono font-semibold tabular-nums text-ink">8,105</span> indexed
+                foods. Get instant spoken guidance in English or Tamil tailored to vitals and family
+                history.
               </p>
 
               {lastScan && (
-                <div className="mt-4 rounded-lg border border-line bg-canvas px-3.5 py-2.5">
-                  <p className="text-xs font-medium text-ink-muted">
-                    Latest scan · {formatShortDate(lastScan.createdAt)}
-                  </p>
-                  <div className="mt-0.5 flex items-baseline justify-between gap-2">
-                    <p className="truncate text-[13px] font-semibold text-ink">
-                      {lastScan.product.productName}
-                    </p>
-                    <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-ink-muted">
-                      {Math.round(lastScan.product.confidence * 100)}%
-                    </span>
+                <button
+                  type="button"
+                  onClick={() => onOpenEvaluation(lastScan)}
+                  className="mt-4 flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-[#F8FAFC] px-3.5 py-2.5 text-left transition-colors hover:border-[#93C5FD] hover:bg-[#F0F7FF]"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <FoodCategoryIcon
+                      name={lastScan.product.productName}
+                      category={lastScan.product.category}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium text-ink-muted">
+                        Latest scan · {formatShortDate(lastScan.createdAt)}
+                      </p>
+                      <p className="truncate text-[13px] font-semibold text-ink">
+                        {lastScan.product.productName}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                  <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-[#047857]">
+                    {Math.round(lastScan.product.confidence * 100)}%
+                  </span>
+                </button>
               )}
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => onNavigate('scanner')}
-                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[13px] font-semibold text-white transition-colors hover:bg-accent-hover whitespace-nowrap"
+                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] px-4 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(37,99,235,0.25)] transition-all hover:from-[#1D4ED8] hover:to-[#2563EB] whitespace-nowrap"
               >
                 <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Open Food Scanner</span>
+                <span>Open Scanner</span>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('compare')}
-                className="inline-flex min-h-[38px] items-center justify-center rounded-lg border border-line bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-surface-subtle whitespace-nowrap"
+                className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-line bg-white px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-sidebar whitespace-nowrap"
               >
                 Compare Basket
               </button>
@@ -533,76 +692,209 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
         </div>
       </section>
 
-      {/* Lower Full-Width Enterprise Data Table */}
-      <section className="mt-6 overflow-hidden rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
+      {/* Curated Food Baskets Photo Strip */}
+      <section aria-label="Explore curated baskets" className="mt-6">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-[15px] font-semibold text-ink">Recent evaluations</h2>
+            <h2 className="text-base font-bold text-ink">Explore curated baskets</h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Jump into Food Ranker to compare real everyday foods for your profile
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('compare')}
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent hover:text-accent-hover whitespace-nowrap"
+          >
+            <span>Open Ranker</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="mt-3 grid gap-4 sm:grid-cols-3">
+          {[
+            {
+              title: 'South Indian Breakfast',
+              caption: 'Idli, ragi dosa, sambar & chutneys',
+              img: basketSouthIndian,
+              alt: 'South Indian breakfast with idli, ragi dosa, sambar, and fresh chutneys',
+              tint: 'text-[#C2410C] bg-[#FFF7ED] border-[#FED7AA]',
+            },
+            {
+              title: 'Fruits & Smart Snacks',
+              caption: 'Guava, apple, jamun, makhana & almonds',
+              img: basketFruitsSnacks,
+              alt: 'Ceramic bowls of sliced pink guava, apple wedges, jamun, makhana, and almonds',
+              tint: 'text-[#047857] bg-[#ECFDF5] border-[#A7F3D0]',
+            },
+            {
+              title: 'Everyday Pantry Staples',
+              caption: 'Moong dal, oats, ragi, chia & brown rice',
+              img: basketGroceriesPantry,
+              alt: 'Glass pantry jars of moong dal, rolled oats, ragi flour, nuts, and seeds',
+              tint: 'text-[#1D4ED8] bg-[#EFF6FF] border-[#BFDBFE]',
+            },
+          ].map((card) => (
+            <button
+              key={card.title}
+              type="button"
+              onClick={() => onNavigate('compare')}
+              className="ui-card-interactive group overflow-hidden rounded-2xl text-left active:scale-[0.99]"
+            >
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-subtle">
+                <img
+                  src={card.img}
+                  alt={card.alt}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+                />
+                <span
+                  className={`absolute bottom-2.5 left-2.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-xs ${card.tint}`}
+                >
+                  8 items
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-[13.5px] font-bold text-ink">{card.title}</p>
+                  <p className="mt-0.5 truncate text-xs text-ink-muted">{card.caption}</p>
+                </div>
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+                  aria-hidden="true"
+                />
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Recent Evaluations Table Card (Brand Kit History Styling) */}
+      <section className="ui-card mt-6 overflow-hidden rounded-2xl">
+        <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold text-ink">Recent evaluations</h2>
             <p className="mt-0.5 text-xs text-ink-muted">
               Saved locally in this browser for quick review
             </p>
           </div>
-          {history.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onNavigate('history')}
-              className="text-xs font-semibold text-accent hover:text-accent-hover whitespace-nowrap"
-            >
-              View all ({history.length})
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {history.length > 0 && (
+              <div
+                role="group"
+                aria-label="Filter recent evaluations"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {(
+                  [
+                    { id: 'all', label: 'All', count: history.length },
+                    { id: 'suitable', label: 'Aligned', count: alignedCount },
+                    { id: 'caution', label: 'Review', count: cautionCount },
+                    { id: 'avoid', label: 'Alert', count: avoidCount },
+                  ] as Array<{ id: 'all' | GuidanceLevel; label: string; count: number }>
+                ).map((pill) => {
+                  const active = recentFilter === pill.id;
+                  const activeStyle =
+                    pill.id === 'suitable'
+                      ? 'bg-[#10B981] text-white border-[#10B981]'
+                      : pill.id === 'caution'
+                        ? 'bg-[#F59E0B] text-white border-[#F59E0B]'
+                        : pill.id === 'avoid'
+                          ? 'bg-[#EF4444] text-white border-[#EF4444]'
+                          : 'bg-[#2563EB] text-white border-[#2563EB]';
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setRecentFilter(pill.id)}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all whitespace-nowrap ${
+                        active
+                          ? activeStyle
+                          : 'border-line bg-[#F8FAFC] text-ink-secondary hover:border-line-strong hover:text-ink'
+                      }`}
+                    >
+                      <span>{pill.label}</span>
+                      <span
+                        className={`font-mono text-[10px] tabular-nums ${
+                          active ? 'opacity-90' : 'text-ink-muted'
+                        }`}
+                      >
+                        {pill.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {history.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onNavigate('history')}
+                className="ml-1 text-xs font-semibold text-accent hover:text-accent-hover whitespace-nowrap"
+              >
+                View all ({history.length})
+              </button>
+            )}
+          </div>
         </div>
 
         {recentScans.length === 0 ? (
           <div className="px-5 py-10 text-center">
-            <p className="text-sm font-semibold text-ink">No foods evaluated yet</p>
-            <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
-              Scan a packaged product, upload a nutrition label photo, or look up a food by barcode
-              to see your personalized evaluation table here.
+            <p className="text-sm font-bold text-ink">
+              {history.length === 0 ? 'No foods evaluated yet' : 'No evaluations in this filter'}
             </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('scanner')}
-              className="mt-4 inline-flex min-h-[38px] items-center justify-center rounded-lg bg-accent px-4 text-[13px] font-semibold text-white transition-colors hover:bg-accent-hover"
-            >
-              Open scanner
-            </button>
+            <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
+              {history.length === 0
+                ? 'Scan a packaged product, upload a nutrition label photo, or look up a food by barcode to see your personalized evaluation history here.'
+                : 'Choose another filter above or view your complete evaluation history.'}
+            </p>
+            {history.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('scanner')}
+                className="mt-4 inline-flex min-h-[38px] items-center justify-center rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] px-4 text-[13px] font-semibold text-white shadow-xs transition-all active:scale-[0.98]"
+              >
+                Open scanner
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setRecentFilter('all')}
+                className="mt-4 inline-flex min-h-[36px] items-center justify-center rounded-xl border border-line bg-white px-4 text-xs font-semibold text-ink transition-colors hover:bg-sidebar"
+              >
+                Show all evaluations
+              </button>
+            )}
           </div>
         ) : (
           <>
-            {/* Compact mobile list without horizontal clipping */}
             <ul className="divide-y divide-line md:hidden">
               {recentScans.map((record) => {
-                const toneClass =
-                  record.verdict === 'avoid'
-                    ? 'text-danger'
-                    : record.verdict === 'caution'
-                      ? 'text-caution'
-                      : record.verdict === 'suitable'
-                        ? 'text-ok'
-                        : 'text-ink-muted';
-
+                const conf = Math.round(record.product.confidence * 100);
                 return (
                   <li key={record.id}>
                     <button
                       type="button"
                       onClick={() => onOpenEvaluation(record)}
-                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-subtle/70"
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-sidebar"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-ink">
-                          {record.product.productName}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-ink-muted">
-                          <span className={`font-semibold ${toneClass}`}>{record.verdictLabel}</span>
-                          <span aria-hidden="true"> · </span>
-                          <span>{record.provenance.label}</span>
-                        </p>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <FoodCategoryIcon
+                          name={record.product.productName}
+                          category={record.product.category}
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-ink">
+                            {record.product.productName}
+                          </p>
+                          <div className="mt-1">
+                            <GuidancePill verdict={record.verdict} label={record.verdictLabel} />
+                          </div>
+                        </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="font-mono text-xs font-semibold tabular-nums text-ink">
-                          {Math.round(record.product.confidence * 100)}%
-                        </p>
+                        <p className="font-mono text-xs font-bold tabular-nums text-ink">{conf}%</p>
                         <p className="mt-0.5 font-mono text-[11px] tabular-nums text-ink-muted">
                           {formatShortDate(record.createdAt)}
                         </p>
@@ -613,53 +905,60 @@ export function HomeView({ profile, history, onNavigate, onOpenEvaluation }: Hom
               })}
             </ul>
 
-            {/* Full enterprise table for tablet/desktop */}
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
+              <table className="w-full min-w-[680px] border-collapse text-left text-[13px]">
                 <thead>
-                  <tr className="border-b border-line bg-canvas/70 text-xs font-medium text-ink-muted">
-                    <th className="px-5 py-2.5 font-medium">Product</th>
-                    <th className="px-4 py-2.5 font-medium">Guidance</th>
-                    <th className="px-4 py-2.5 font-medium">Source</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Confidence</th>
-                    <th className="px-5 py-2.5 text-right font-medium">Evaluated</th>
+                  <tr className="border-b border-line bg-[#F8FAFC] text-xs font-semibold text-ink-muted">
+                    <th className="px-5 py-3">Product</th>
+                    <th className="px-4 py-3">Guidance</th>
+                    <th className="px-4 py-3">Source</th>
+                    <th className="px-4 py-3">Confidence</th>
+                    <th className="px-5 py-3 text-right">Evaluated</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {recentScans.map((record) => {
-                    const toneClass =
-                      record.verdict === 'avoid'
-                        ? 'text-danger'
-                        : record.verdict === 'caution'
-                          ? 'text-caution'
-                          : record.verdict === 'suitable'
-                            ? 'text-ok'
-                            : 'text-ink-muted';
-
+                    const conf = Math.round(record.product.confidence * 100);
                     return (
                       <tr
                         key={record.id}
                         onClick={() => onOpenEvaluation(record)}
-                        className="cursor-pointer transition-colors hover:bg-surface-subtle/70"
+                        className="cursor-pointer transition-colors hover:bg-[#F8FAFC]"
                       >
-                        <td className="px-5 py-3 font-medium text-ink">
+                        <td className="px-5 py-3">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               onOpenEvaluation(record);
                             }}
-                            className="text-left font-medium text-ink hover:text-accent"
+                            className="flex items-center gap-3 text-left font-semibold text-ink hover:text-accent"
                           >
-                            {record.product.productName}
+                            <FoodCategoryIcon
+                              name={record.product.productName}
+                              category={record.product.category}
+                            />
+                            <span>{record.product.productName}</span>
                           </button>
                         </td>
-                        <td className={`px-4 py-3 text-xs font-semibold ${toneClass}`}>
-                          {record.verdictLabel}
+                        <td className="px-4 py-3">
+                          <GuidancePill verdict={record.verdict} label={record.verdictLabel} />
                         </td>
-                        <td className="px-4 py-3 text-ink-muted">{record.provenance.label}</td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-ink">
-                          {Math.round(record.product.confidence * 100)}%
+                        <td className="px-4 py-3">
+                          <SourcePill source={record.provenance.source} label={record.provenance.label} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-9 font-mono text-xs font-semibold tabular-nums text-ink">
+                              {conf}%
+                            </span>
+                            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[#E5E7EB]">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-[#3B82F6] to-[#10B981]"
+                                style={{ width: `${Math.min(100, Math.max(8, conf))}%` }}
+                              />
+                            </div>
+                          </div>
                         </td>
                         <td className="px-5 py-3 text-right font-mono text-xs tabular-nums text-ink-muted">
                           {formatShortDate(record.createdAt)}

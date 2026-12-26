@@ -661,13 +661,13 @@ export function ScannerView({
   };
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-24 sm:px-6 md:pb-12 lg:px-8 lg:py-10">
-      <div className="flex flex-col gap-4 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <main className="mx-auto w-full max-w-7xl bg-white px-4 py-6 pb-24 sm:px-6 md:pb-12 lg:px-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium text-ink-muted">
             Version 2 · On-device hand tracking · Manual capture & barcode lookup
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">
+          <h1 className="mt-0.5 text-[28px] font-bold tracking-tight text-ink">
             Food Scanner
           </h1>
         </div>
@@ -676,14 +676,16 @@ export function ScannerView({
         <div
           role="group"
           aria-label="Scanner mode"
-          className="inline-flex w-fit items-center gap-1 rounded-xl border border-line bg-surface p-1"
+          className="inline-flex w-fit items-center gap-1 rounded-xl border border-line bg-[#F3F4F6] p-1"
         >
           <button
             type="button"
             aria-pressed={mode === 'auto'}
             onClick={() => switchMode('auto')}
-            className={`min-h-[36px] rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              mode === 'auto' ? 'bg-accent text-white' : 'text-ink-muted hover:text-ink'
+            className={`min-h-[36px] rounded-lg px-3.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
+              mode === 'auto'
+                ? 'bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white shadow-xs'
+                : 'text-ink-secondary hover:text-ink'
             }`}
           >
             Auto Interaction (V2)
@@ -692,8 +694,10 @@ export function ScannerView({
             type="button"
             aria-pressed={mode === 'manual'}
             onClick={() => switchMode('manual')}
-            className={`min-h-[36px] rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              mode === 'manual' ? 'bg-accent text-white' : 'text-ink-muted hover:text-ink'
+            className={`min-h-[36px] rounded-lg px-3.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
+              mode === 'manual'
+                ? 'bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white shadow-xs'
+                : 'text-ink-secondary hover:text-ink'
             }`}
           >
             Manual Scan (V1)
@@ -701,9 +705,9 @@ export function ScannerView({
         </div>
       </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+      <div className="mt-6 grid items-start gap-5 lg:grid-cols-12">
         {/* Left column: Auto Interaction (V2) OR Manual Scan (V1) */}
-        <section className="rounded-xl border border-line bg-surface p-5 sm:p-6 lg:col-span-7">
+        <section className="ui-card rounded-2xl p-5 sm:p-6 lg:col-span-7">
           {mode === 'auto' ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1352,9 +1356,9 @@ export function ScannerView({
         </section>
 
         {/* Right column: Indian Food Reference + Open Food Facts Database / Barcode Search */}
-        <section className="rounded-xl border border-line bg-surface p-5 sm:p-6 lg:col-span-5">
-          <h2 className="text-base font-semibold text-ink">Search nutrition database</h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+        <section className="ui-card rounded-2xl p-5 sm:p-6 lg:col-span-5">
+          <h2 className="text-base font-bold text-ink">Search nutrition database</h2>
+          <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
             {catalogTotalCount
               ? `Search ${catalogTotalCount.toLocaleString('en-US')}+ verified fruits, vegetables, meals, snacks, sweets, and groceries`
               : 'Browse verified fruits, vegetables, meals, snacks, sweets, and groceries'}{' '}
@@ -1374,12 +1378,12 @@ export function ScannerView({
                 if (searchError) setSearchError(null);
               }}
               placeholder="e.g. idli, dhokla, ragi, barcode"
-              className="min-h-[44px] flex-1 rounded-xl border border-line bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-accent"
+              className="min-h-[44px] flex-1 rounded-xl border border-line bg-white px-3.5 text-sm text-ink placeholder:text-ink-muted/75 focus:border-accent"
             />
             <button
               type="submit"
               disabled={searching}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-ink px-4 text-xs font-semibold text-white transition-colors hover:bg-ink/90 disabled:opacity-60"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#4F46E5] px-4 text-xs font-semibold text-white shadow-xs transition-all hover:from-[#1D4ED8] hover:to-[#4338CA] disabled:opacity-60"
             >
               {searching ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1393,20 +1397,28 @@ export function ScannerView({
           <div
             role="group"
             aria-label="Browse Indian foods by region or category"
-            className="mt-3 flex flex-wrap gap-1"
+            className="mt-3 flex flex-wrap gap-1.5"
           >
-            {INDIAN_FILTER_CHIPS.map((chip) => {
+            {INDIAN_FILTER_CHIPS.map((chip, idx) => {
               const isSelected = activeFilterId === chip.id;
+              const chipPalette = [
+                'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]',
+                'border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9]',
+                'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]',
+                'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
+                'border-[#FECDD3] bg-[#FFF1F2] text-[#BE123C]',
+                'border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]',
+              ][idx % 6];
               return (
                 <button
                   key={chip.id}
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => handleSelectFilterChip(chip)}
-                  className={`min-h-[28px] rounded-lg border px-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  className={`min-h-[28px] rounded-full border px-2.5 text-[11px] font-semibold transition-all whitespace-nowrap ${
                     isSelected
-                      ? 'border-accent bg-accent text-white'
-                      : 'border-line bg-canvas text-ink-muted hover:border-accent/40 hover:text-ink'
+                      ? 'border-[#2563EB] bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white shadow-xs'
+                      : `${chipPalette} hover:opacity-85`
                   }`}
                 >
                   {chip.label}

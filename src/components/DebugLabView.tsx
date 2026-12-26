@@ -119,13 +119,13 @@ export function DebugLabView({
   );
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-24 sm:px-6 md:pb-12 lg:px-8 lg:py-10">
-      <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <main className="mx-auto w-full max-w-7xl bg-white px-4 py-6 pb-24 sm:px-6 md:pb-12 lg:px-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-medium text-ink-muted">
+          <p className="text-xs font-semibold text-[#6366F1]">
             Version 2 developer testing · MediaPipe Hand Landmarker + separate food detector
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          <h1 className="mt-0.5 text-[28px] font-bold tracking-tight text-ink">
             Interaction Debug Lab
           </h1>
         </div>
@@ -225,7 +225,7 @@ export function DebugLabView({
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Left: Live Camera + Skeleton & Bounding Box Overlay */}
-        <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:col-span-7">
+        <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.03),0_4px_14px_rgba(17,24,39,0.03)] sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-ink">Live detection canvas</h2>
             <div className="flex items-center gap-3">
@@ -497,7 +497,7 @@ export function DebugLabView({
 
         {/* Right: Real Metrics & Honest Model Coverage */}
         <section className="space-y-6 lg:col-span-5">
-          <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.03),0_4px_14px_rgba(17,24,39,0.03)] sm:p-6">
             <div className="flex items-center gap-2 border-b border-line pb-3">
               <Activity className="h-4 w-4 text-accent" aria-hidden="true" />
               <h2 className="text-base font-semibold text-ink">Live telemetry</h2>
@@ -599,7 +599,7 @@ export function DebugLabView({
             </dl>
           </div>
 
-          <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.03),0_4px_14px_rgba(17,24,39,0.03)] sm:p-6">
             <h2 className="border-b border-line pb-3 text-base font-semibold text-ink">
               Object detector coverage
             </h2>

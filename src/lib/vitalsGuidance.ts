@@ -367,3 +367,61 @@ export function deriveSensitivityFromVitals(vitals?: HealthVitals | null): Vital
 
   return flags;
 }
+
+/**
+ * Returns concise educational reference-range context and how scans adapt for each vital ID.
+ */
+export function getVitalGuidanceNote(id: string): { typicalRange: string; scanTip: string } {
+  switch (id) {
+    case 'hba1c':
+      return {
+        typicalRange: 'Typical adult range: below 5.7% (elevated 5.7–6.4%, high 6.5%+).',
+        scanTip: 'At 5.7% or higher, scans automatically tighten added-sugar and refined-carb alerts.',
+      };
+    case 'fbs':
+      return {
+        typicalRange: 'Typical fasting range: 70–99 mg/dL (elevated 100–125, high 126+).',
+        scanTip: 'Elevated readings prioritize high-fiber, lower-glycemic swaps in spoken feedback.',
+      };
+    case 'ppbs':
+      return {
+        typicalRange: 'Typical 2-hour post-meal range: below 140 mg/dL (high 200+).',
+        scanTip: 'Higher post-meal sugar flags fast-absorbing carbs and sugary drinks sooner.',
+      };
+    case 'bp':
+      return {
+        typicalRange: 'Typical range: below 120/80 mmHg (elevated 120–139/80–89, high 140+/90+).',
+        scanTip: 'Elevated readings tighten sodium alerts on pickles, soups, snacks, and packaged meals.',
+      };
+    case 'total-chol':
+      return {
+        typicalRange: 'Typical range: below 200 mg/dL (borderline 200–239, high 240+).',
+        scanTip: 'Borderline or high readings emphasize saturated-fat checks and fiber-rich options.',
+      };
+    case 'ldl':
+      return {
+        typicalRange: 'Typical range: below 100–129 mg/dL (borderline 130–159, high 160+).',
+        scanTip: 'Higher LDL flags deep-fried foods, palm oil, and heavy saturated fats during scans.',
+      };
+    case 'tsh':
+      return {
+        typicalRange: 'Typical adult range: 0.40–4.50 mIU/L (varies by lab and age).',
+        scanTip: 'Outside-range TSH keeps goitrogen-heavy raw foods and soy timing notes visible.',
+      };
+    case 'uric-acid':
+      return {
+        typicalRange: 'Typical range: below 6.0 mg/dL (borderline 6.0–6.9, high 7.0+).',
+        scanTip: 'Elevated readings call out high-purine foods, organ meats, and sugary beverages.',
+      };
+    case 'bmi':
+      return {
+        typicalRange: 'General adult index: 18.5–24.9 (not a direct measure of body composition).',
+        scanTip: 'Used alongside calories and satiety balance for gentler everyday portion guidance.',
+      };
+    default:
+      return {
+        typicalRange: 'Consult your lab sheet for your personal reference interval.',
+        scanTip: 'Scans use recorded readings strictly for general wellness awareness.',
+      };
+  }
+}
