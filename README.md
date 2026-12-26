@@ -1,15 +1,39 @@
-# What Am I Eating.
+# What Am I Eating
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Gemini API](https://img.shields.io/badge/Powered%20by-Gemini-4285F4?logo=google&logoColor=white)](https://ai.google.dev)
 
 A privacy-first food awareness web app that identifies packaged products, fresh produce, snacks, and meals, checks them against your personal health profile, family history, and recorded health readings, and reads guidance aloud in **English** or **Tamil**.
 
+> **Live Demo:** _Coming soon — add your deployed URL here!_
+
+## Why I Built This
+
+I'm not a professional developer—I built **What Am I Eating** because understanding what's actually in our food can help prevent and manage many everyday health issues. I'm sharing it openly so anyone can use it for free, and so developers and nutrition enthusiasts can help improve it and make it even better.
+
+<!-- Add a screenshot or GIF of the app here:
+![What Am I Eating demo](public/demo.png)
+-->
+
 ## Key Features
 
-- **Live Food Scanner & Manual Lookup**: Scan with your webcam, upload a photo, or search by product name or barcode across an 8,100+ local nutrition catalog (IFCT 2017, INDB, Open Food Facts, and USDA FoodData Central) with live fallback.
-- **Genetic Awareness**: List conditions that run in your family (e.g., Thyroid, Type 2 diabetes, High blood pressure, Heart disease, PCOS, Kidney stones, Gout, Celiac, Fatty liver, Lactose sensitivity, Migraine, Acid reflux/IBS, or custom entries) to view trigger foods to avoid, healthier swaps, and automatic scan alerts.
-- **Expanded Health Profile & Vitals**: Optionally record HbA1c, fasting & post-meal blood sugar, blood pressure, total & LDL cholesterol, thyroid TSH, uric acid, weight, and height (auto BMI). Elevated readings automatically tighten sugar, sodium, cholesterol, thyroid, and uric acid alerts.
-- **Hidden Ingredient & Label Claim Alerts**: Flags disguised sugars, sodium additives, trans fats, and misleading front-label claims (such as "zero added sugar" products containing sucrose or glucose syrup).
-- **Rank 8+ Foods**: Compare a basket of groceries, fruits, or snacks sorted from best match to avoid.
-- **Spoken Feedback (English & Tamil)**: Choose between calm **Professional** and playful **Funny** voice styles.
+- **Live Food Scanner & Manual Lookup** — Scan with your webcam, upload a photo, or search by product name or barcode across an **8,100+ local nutrition catalog** (IFCT 2017, INDB, Open Food Facts, and USDA FoodData Central) with live fallback.
+- **Genetic Awareness** — List conditions that run in your family (e.g., Thyroid, Type 2 diabetes, High blood pressure, Heart disease, PCOS, Kidney stones, Gout, Celiac, Fatty liver, Lactose sensitivity, Migraine, Acid reflux/IBS, or custom entries) to view trigger foods to avoid, healthier swaps, and automatic scan alerts.
+- **Expanded Health Profile & Vitals** — Optionally record HbA1c, fasting & post-meal blood sugar, blood pressure, total & LDL cholesterol, thyroid TSH, uric acid, weight, and height (auto BMI). Elevated readings automatically tighten sugar, sodium, cholesterol, thyroid, and uric acid alerts.
+- **Hidden Ingredient & Label Claim Alerts** — Flags disguised sugars, sodium additives, trans fats, and misleading front-label claims (such as "zero added sugar" products containing sucrose or glucose syrup).
+- **Rank 8+ Foods** — Compare a basket of groceries, fruits, or snacks sorted from best match to avoid.
+- **Spoken Feedback (English & Tamil)** — Choose between calm **Professional** and playful **Funny** voice styles via Edge TTS.
+
+## Tech Stack
+
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4, Lucide Icons
+- **Vision & AI:** Google Gemini (`@google/genai`), MediaPipe Tasks Vision, TensorFlow.js (`coco-ssd`)
+- **Backend:** Express, `tsx`, Edge TTS (`msedge-tts`)
+- **Storage:** Browser `localStorage` (zero server-side user database)
 
 ## Privacy
 
@@ -45,10 +69,21 @@ A privacy-first food awareness web app that identifies packaged products, fresh 
 
 ## Scripts
 
-- `npm run dev` — Start Express + Vite dev server on port 3000
-- `npm run lint` — Type-check with TypeScript (`tsc --noEmit`)
-- `npm run build` — Build frontend bundle to `dist/`
-- `npx tsx --test src/lib/*.test.ts src/data/*.test.ts src/vision/*.test.ts` — Run unit tests
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start Express + Vite dev server on port 3000 |
+| `npm run lint` | Type-check with TypeScript (`tsc --noEmit`) |
+| `npm run build` | Build frontend bundle to `dist/` |
+| `npm start` | Run production server |
+| `npx tsx --test src/lib/*.test.ts src/data/*.test.ts src/vision/*.test.ts` | Run unit tests |
+
+## Contributing
+
+Contributions, bug reports, and feature ideas are welcome! Feel free to open an issue or submit a pull request.
+
+## License
+
+Licensed under the [MIT License](LICENSE).
 
 ## Disclaimer
 
