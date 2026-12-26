@@ -7,6 +7,15 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Gemini API](https://img.shields.io/badge/Powered%20by-Gemini-4285F4?logo=google&logoColor=white)](https://ai.google.dev)
 
+<p align="center">
+  <a href="https://github.com/saravanaraj-ssv/What-Am-I-Eating/releases/download/v1.0.0/what-am-i-eating-demo-60s.mp4">
+    <img src=".github/demo-preview.gif" alt="What Am I Eating — 60-Second Promo Preview" width="760" />
+  </a>
+</p>
+<p align="center">
+  <a href="https://github.com/saravanaraj-ssv/What-Am-I-Eating/releases/download/v1.0.0/what-am-i-eating-demo-60s.mp4"><strong>▶️ Watch the full 60-second promo video (with sound)</strong></a>
+</p>
+
 A privacy-first food awareness web app that identifies packaged products, fresh produce, snacks, and meals, checks them against your personal health profile, family history, and recorded health readings, and reads guidance aloud in **English** or **Tamil**.
 
 ## Why I Built This
