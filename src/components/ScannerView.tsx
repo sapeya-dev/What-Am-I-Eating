@@ -845,13 +845,17 @@ export function ScannerView({
                       Balanced
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={onOpenDebugLab}
-                    className="text-xs font-semibold text-accent hover:text-accent-hover whitespace-nowrap shrink-0"
-                  >
-                    Open Debug Lab
-                  </button>
+                  {(import.meta.env.DEV ||
+                    (typeof window !== 'undefined' &&
+                      new URLSearchParams(window.location.search).get('debug') === '1')) && (
+                    <button
+                      type="button"
+                      onClick={onOpenDebugLab}
+                      className="text-xs font-semibold text-accent hover:text-accent-hover whitespace-nowrap shrink-0"
+                    >
+                      Open Debug Lab
+                    </button>
+                  )}
                 </div>
               </div>
 

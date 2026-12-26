@@ -1,4 +1,4 @@
-export const APP_NAME = 'What Am I Eating.';
+export const APP_NAME = 'What Am I Eating';
 
 export const HEALTH_CONDITION_OPTIONS = [
   'High blood pressure',

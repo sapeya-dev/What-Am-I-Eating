@@ -83,7 +83,7 @@ function getGeminiClient(): GoogleGenAI | null {
   }
   return new GoogleGenAI({
     apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    httpOptions: { headers: { 'User-Agent': 'WhatAmIEating/1.0' } },
   });
 }
 
@@ -94,6 +94,8 @@ const OFF_SEARCH_BASE = 'https://search.openfoodfacts.org';
 const USDA_FDC_BASE = 'https://api.nal.usda.gov/fdc/v1';
 const visionModelCooldown = new Map<string, number>();
 const VISION_RATE_LIMIT_COOLDOWN_MS = 15 * 60 * 1000;
+let usdaDemoCooldownUntil = 0;
+const USDA_DEMO_COOLDOWN_MS = 15 * 60 * 1000;
 
 interface CachedLookupEntry {
   ts: number;
@@ -177,11 +179,27 @@ async function lookupSearchAliciousByQuery(query: string, pageSize = 8): Promise
 }
 
 async function lookupUsdaFoodDataCentral(query: string, pageSize = 8): Promise<LookupResultItem[]> {
-  const apiKey = process.env.USDA_FDC_API_KEY || 'DEMO_KEY';
+  const configuredKey = process.env.USDA_FDC_API_KEY?.trim();
+  const hasRealKey = Boolean(configuredKey && configuredKey !== 'MY_USDA_FDC_API_KEY');
+  if (!hasRealKey && Date.now() < usdaDemoCooldownUntil) {
+    return [];
+  }
+  const apiKey = hasRealKey ? configuredKey! : 'DEMO_KEY';
   const url = `${USDA_FDC_BASE}/foods/search?query=${encodeURIComponent(query)}&pageSize=${Math.min(Math.max(pageSize, 1), 12)}&api_key=${encodeURIComponent(apiKey)}`;
-  const data = (await fetchJsonWithTimeout(url, 6500, 1)) as {
-    foods?: RawUsdaFoodItem[];
-  };
+  let data: { foods?: RawUsdaFoodItem[] };
+  try {
+    data = (await fetchJsonWithTimeout(url, 6500, 1)) as {
+      foods?: RawUsdaFoodItem[];
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!hasRealKey && /HTTP 429/i.test(msg)) {
+      usdaDemoCooldownUntil = Date.now() + USDA_DEMO_COOLDOWN_MS;
+      console.warn('USDA DEMO_KEY rate limit reached; pausing USDA fallback for 15 min. Set USDA_FDC_API_KEY for higher limits.');
+      return [];
+    }
+    throw err;
+  }
   if (!Array.isArray(data?.foods)) return [];
   const parsed: LookupResultItem[] = [];
   // Prioritize whole-food Foundation / SR Legacy records over processed branded entries.
@@ -425,6 +443,9 @@ const ttsLimiter = createRateLimiter(40, 60_000);
 
 const app = express();
 app.disable('x-powered-by');
+if (process.env.NODE_ENV === 'production' || process.env.TRUST_PROXY === 'true') {
+  app.set('trust proxy', 1);
+}
 app.use((_req: Request, res: Response, next: () => void) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -717,7 +738,7 @@ app.post('/api/scan/analyze', async (req: Request, res: Response) => {
         headers: {
           'Content-Type': 'application/json',
           'x-goog-api-key': rawApiKey,
-          'User-Agent': 'aistudio-build',
+          'User-Agent': 'WhatAmIEating/1.0',
         },
         body: JSON.stringify({
           model,
@@ -1303,7 +1324,7 @@ app.post('/api/tts', async (req: Request, res: Response) => {
         headers: {
           'Content-Type': 'application/json',
           'x-goog-api-key': rawKey,
-          'User-Agent': 'aistudio-build',
+          'User-Agent': 'WhatAmIEating/1.0',
         },
         body: JSON.stringify({
           model,
@@ -1371,7 +1392,7 @@ app.post('/api/tts', async (req: Request, res: Response) => {
           signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
-            'User-Agent': 'aistudio-build',
+            'User-Agent': 'WhatAmIEating/1.0',
           },
           body: JSON.stringify({
             contents: [{ parts: [{ text }] }],
@@ -1456,7 +1477,7 @@ async function startServer() {
   const catalogStats = getFoodCatalogIndex().getStats();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(
-      `What Am I Eating. server running on http://localhost:${PORT} (${catalogStats.totalFoods.toLocaleString('en-US')} local foods indexed)`,
+      `What Am I Eating server running on http://localhost:${PORT} (${catalogStats.totalFoods.toLocaleString('en-US')} local foods indexed)`,
     );
   });
 }

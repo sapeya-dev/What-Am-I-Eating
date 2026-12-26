@@ -64,6 +64,10 @@ const PRIMARY_NAV_ITEMS: NavItemConfig[] = [
   },
 ];
 
+const DEBUG_ENABLED =
+  import.meta.env.DEV ||
+  (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === '1');
+
 const ACCOUNT_NAV_ITEMS: NavItemConfig[] = [
   {
     id: 'history',
@@ -81,14 +85,18 @@ const ACCOUNT_NAV_ITEMS: NavItemConfig[] = [
     activeRowClass: 'bg-[#FFF1F2] border border-[#FECDD3]',
     activeTextClass: 'text-[#BE123C] font-semibold',
   },
-  {
-    id: 'debug',
-    label: 'Diagnostics',
-    Icon: Activity,
-    squircleClass: 'bg-gradient-to-br from-[#818CF8] to-[#4F46E5]',
-    activeRowClass: 'bg-[#EEF2FF] border border-[#C7D2FE]',
-    activeTextClass: 'text-[#4338CA] font-semibold',
-  },
+  ...(DEBUG_ENABLED
+    ? [
+        {
+          id: 'debug' as AppScreen,
+          label: 'Diagnostics',
+          Icon: Activity,
+          squircleClass: 'bg-gradient-to-br from-[#818CF8] to-[#4F46E5]',
+          activeRowClass: 'bg-[#EEF2FF] border border-[#C7D2FE]',
+          activeTextClass: 'text-[#4338CA] font-semibold',
+        },
+      ]
+    : []),
 ];
 
 const MOBILE_NAV_ITEMS: Array<{ id: AppScreen; label: string; Icon: typeof LayoutGrid; activeColor: string }> = [

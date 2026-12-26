@@ -1,5 +1,5 @@
 {
-  "name": "What Am I eating.",
+  "name": "What Am I Eating",
   "description": "Identify foods, check hidden ingredients, track health readings and family history triggers, and hear instant nutrition guidance in English or Tamil.",
   "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

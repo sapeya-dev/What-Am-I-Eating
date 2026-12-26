@@ -18,6 +18,7 @@ import {
   VitalsValidationErrors,
 } from '../lib/vitalsGuidance';
 import { HealthProfile } from '../types/health';
+import onboardingNutritionTable from '../assets/images/onboarding_nutrition_table_1798089109278.jpg';
 
 interface OnboardingViewProps {
   initialProfile: HealthProfile | null;
@@ -25,7 +26,7 @@ interface OnboardingViewProps {
   onCancel?: () => void;
 }
 
-const ONBOARDING_IMAGE = '/src/assets/images/onboarding_nutrition_table_1798089109278.jpg';
+const ONBOARDING_IMAGE = onboardingNutritionTable;
 
 function toggleSelection(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];

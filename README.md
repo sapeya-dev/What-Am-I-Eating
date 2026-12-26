@@ -37,8 +37,10 @@ I'm not a professional developer—I built **What Am I Eating** because understa
 
 ## Getting Started
 
-1. **Install dependencies**
+1. **Install dependencies** (uses `bun.lock` if you run `bun install`, or `npm install` works too)
    ```bash
+   bun install
+   # or
    npm install
    ```
 
@@ -47,7 +49,7 @@ I'm not a professional developer—I built **What Am I Eating** because understa
    ```bash
    cp .env.example .env
    ```
-   Set `GEMINI_API_KEY` in `.env` (kept strictly server-side; never commit `.env`).
+   Set `GEMINI_API_KEY` in `.env` (kept strictly server-side; never commit `.env`). Optionally set `USDA_FDC_API_KEY` to avoid the rate-limited public `DEMO_KEY` fallback.
 
 3. **Run in development**
    ```bash
@@ -69,7 +71,7 @@ I'm not a professional developer—I built **What Am I Eating** because understa
 | `npm run lint` | Type-check with TypeScript (`tsc --noEmit`) |
 | `npm run build` | Build frontend bundle to `dist/` |
 | `npm start` | Run production server |
-| `npx tsx --test src/lib/*.test.ts src/data/*.test.ts src/vision/*.test.ts` | Run unit tests |
+| `npm test` | Run unit tests |
 
 ## Contributing
 
