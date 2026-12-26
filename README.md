@@ -9,7 +9,7 @@
 
 A privacy-first food awareness web app that identifies packaged products, fresh produce, snacks, and meals, checks them against your personal health profile, family history, and recorded health readings, and reads guidance aloud in **English** or **Tamil**.
 
-> **Live Demo:** _Coming soon — add your deployed URL here!_
+> **Live Demo:** _Coming soon 
 
 ## Why I Built This
 
