@@ -105,3 +105,24 @@ test('parses USDA FoodData Central whole fruit item accurately', () => {
   assert.equal(parsed.sourceName, 'USDA FoodData Central');
   assert.equal(parsed.hasCompleteMacros, true);
 });
+
+test('does not mistake USDA Energy in kJ for kcal and converts kJ when kcal is absent', () => {
+  const withBoth = parseUsdaFoodItem({
+    fdcId: 1,
+    description: 'Apple, raw',
+    foodNutrients: [
+      { nutrientName: 'Energy', value: 218, unitName: 'kJ' },
+      { nutrientName: 'Energy', value: 52, unitName: 'KCAL' },
+    ],
+  });
+  assert.ok(withBoth);
+  assert.equal(withBoth.nutrition.caloriesKcal, 52);
+
+  const kjOnly = parseUsdaFoodItem({
+    fdcId: 2,
+    description: 'Pear, raw',
+    foodNutrients: [{ nutrientNumber: '268', nutrientName: 'Energy', value: 238, unitName: 'kJ' }],
+  });
+  assert.ok(kjOnly);
+  assert.ok(kjOnly.nutrition.caloriesKcal !== null && Math.abs(kjOnly.nutrition.caloriesKcal - 56.88) < 0.1);
+});

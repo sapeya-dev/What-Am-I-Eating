@@ -870,12 +870,43 @@ app.post('/api/scan/analyze', async (req: Request, res: Response) => {
       .replace(/^```\s*/i, '')
       .replace(/\s*```$/i, '')
       .trim();
-    const parsed = JSON.parse(cleanedJson) as GeminiScanJson;
-    if (!parsed.isFood) {
+    let parsed: GeminiScanJson;
+    try {
+      parsed = JSON.parse(cleanedJson) as GeminiScanJson;
+    } catch {
+      const start = cleanedJson.indexOf('{');
+      const end = cleanedJson.lastIndexOf('}');
+      if (start >= 0 && end > start) {
+        try {
+          parsed = JSON.parse(cleanedJson.slice(start, end + 1)) as GeminiScanJson;
+        } catch {
+          res.status(502).json({ error: 'Could not parse food identification result. Please try scanning again.' });
+          return;
+        }
+      } else {
+        res.status(502).json({ error: 'Could not parse food identification result. Please try scanning again.' });
+        return;
+      }
+    }
+    if (!parsed || typeof parsed !== 'object' || !parsed.isFood) {
       res.status(422).json({
         error: 'No food product was clearly detected in that image. Center the food or package label and try again.',
       });
       return;
+    }
+    if (!parsed.labelOrEstimatedNutrition || typeof parsed.labelOrEstimatedNutrition !== 'object') {
+      parsed.labelOrEstimatedNutrition = {
+        basis: 'unknown',
+        servingSize: null,
+        caloriesKcal: null,
+        proteinG: null,
+        carbsG: null,
+        sugarsG: null,
+        fiberG: null,
+        fatG: null,
+        saturatedFatG: null,
+        sodiumMg: null,
+      };
     }
 
     const confidence = Math.max(0, Math.min(1, Number(parsed.confidence) || 0.5));

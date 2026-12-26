@@ -105,7 +105,19 @@ export function loadHistory(): FoodEvaluationRecord[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed as FoodEvaluationRecord[];
+    return parsed.filter(
+      (item): item is FoodEvaluationRecord =>
+        Boolean(
+          item &&
+            typeof item === 'object' &&
+            typeof item.id === 'string' &&
+            item.product &&
+            typeof item.product.productName === 'string' &&
+            item.nutrition &&
+            typeof item.nutrition === 'object' &&
+            Array.isArray(item.findings),
+        ),
+    );
   } catch {
     return [];
   }
@@ -187,7 +199,18 @@ export function loadBasket(): LookupResultItem[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return (parsed as LookupResultItem[]).slice(0, MAX_BASKET_ITEMS);
+    return parsed
+      .filter(
+        (item): item is LookupResultItem =>
+          Boolean(
+            item &&
+              typeof item === 'object' &&
+              typeof item.productName === 'string' &&
+              item.nutrition &&
+              typeof item.nutrition === 'object',
+          ),
+      )
+      .slice(0, MAX_BASKET_ITEMS);
   } catch {
     return [];
   }

@@ -217,9 +217,16 @@ export function parseUsdaFoodItem(food: RawUsdaFoodItem): LookupResultItem | nul
   if (!description) return null;
 
   const list = Array.isArray(food.foodNutrients) ? food.foodNutrients : [];
-  const findByNumOrName = (nums: string[], nameRe: RegExp): number | null => {
+  const findByNumOrName = (
+    nums: string[],
+    nameRe: RegExp,
+    options?: { rejectUnits?: RegExp },
+  ): number | null => {
     for (const item of list) {
       if (item.nutrientNumber && nums.includes(String(item.nutrientNumber))) {
+        if (options?.rejectUnits && item.unitName && options.rejectUnits.test(item.unitName)) {
+          continue;
+        }
         if (typeof item.value === 'number' && Number.isFinite(item.value) && item.value >= 0) {
           return Math.round(item.value * 100) / 100;
         }
@@ -227,6 +234,9 @@ export function parseUsdaFoodItem(food: RawUsdaFoodItem): LookupResultItem | nul
     }
     for (const item of list) {
       if (item.nutrientName && nameRe.test(item.nutrientName)) {
+        if (options?.rejectUnits && item.unitName && options.rejectUnits.test(item.unitName)) {
+          continue;
+        }
         if (typeof item.value === 'number' && Number.isFinite(item.value) && item.value >= 0) {
           return Math.round(item.value * 100) / 100;
         }
@@ -235,7 +245,13 @@ export function parseUsdaFoodItem(food: RawUsdaFoodItem): LookupResultItem | nul
     return null;
   };
 
-  const caloriesKcal = findByNumOrName(['208', '1008'], /^energy$/i);
+  let caloriesKcal = findByNumOrName(['208', '1008'], /^energy$/i, { rejectUnits: /^kj$/i });
+  if (caloriesKcal === null) {
+    const energyKj = findByNumOrName(['268', '1062'], /^energy$/i);
+    if (energyKj !== null) {
+      caloriesKcal = Math.round((energyKj / 4.184) * 100) / 100;
+    }
+  }
   const proteinG = findByNumOrName(['203', '1003'], /^protein$/i);
   const carbsG = findByNumOrName(['205', '1005'], /carbohydrate/i);
   const sugarsG = findByNumOrName(['269', '2000'], /total sugars|sugars, total/i);

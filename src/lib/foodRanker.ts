@@ -10,6 +10,7 @@ import {
   evaluateFoodAgainstProfile,
   localizeProductNameForTamil,
 } from './nutritionEvaluator';
+import { deriveSensitivityFromVitals } from './vitalsGuidance';
 
 export type RankTier = 'eat_first' | 'moderate' | 'limit' | 'avoid';
 
@@ -120,17 +121,25 @@ export function rankFoodsForProfile(
   const lowerConditions = profile.conditions.map((c) => c.toLowerCase());
   const lowerGoals = profile.goals.map((g) => g.toLowerCase());
   const lowerPrefs = profile.dietaryPreferences.map((p) => p.toLowerCase());
+  const lowerFamily = (profile.familyHistory ?? []).map((f) => f.toLowerCase());
+  const vitalsFlags = deriveSensitivityFromVitals(profile.vitals);
 
   const caresAboutSodium =
     lowerConditions.some((c) => c.includes('blood pressure') || c.includes('kidney') || c.includes('heart')) ||
+    lowerFamily.some((c) => c.includes('blood pressure') || c.includes('hypertension') || c.includes('kidney') || c.includes('heart')) ||
     lowerGoals.some((g) => g.includes('sodium')) ||
-    lowerPrefs.some((p) => p.includes('low sodium'));
+    lowerPrefs.some((p) => p.includes('low sodium')) ||
+    vitalsFlags.elevatedBp;
   const caresAboutSugar =
     lowerConditions.some((c) => c.includes('diabetes')) ||
+    lowerFamily.some((c) => c.includes('diabetes') || c.includes('pcos') || c.includes('fatty liver')) ||
     lowerGoals.some((g) => g.includes('sugar')) ||
-    lowerPrefs.some((p) => p.includes('low sugar'));
+    lowerPrefs.some((p) => p.includes('low sugar')) ||
+    vitalsFlags.elevatedSugar;
   const caresAboutSatFat =
-    lowerConditions.some((c) => c.includes('cholesterol') || c.includes('heart'));
+    lowerConditions.some((c) => c.includes('cholesterol') || c.includes('heart')) ||
+    lowerFamily.some((c) => c.includes('cholesterol') || c.includes('heart')) ||
+    vitalsFlags.elevatedCholesterol;
 
   const scored = items.map((item) => {
     const evalRecord = evaluateFoodAgainstProfile({

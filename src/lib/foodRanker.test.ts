@@ -99,3 +99,49 @@ test('penalizes heavy meat item for BP profile and builds personalized spoken su
   const proEn = buildRankingSpokenSummary(ranked, bpDiabetesProfile, 'en', 'professional');
   assert.ok(proEn.includes('Out of 8 items'));
 });
+
+test('uses recorded vitals and family history to tighten ranking scores', () => {
+  const highSugarFood: LookupResultItem = {
+    barcode: 'custom-sweet',
+    productName: 'Sweet Mango Drink',
+    brand: 'Custom',
+    category: 'beverage',
+    ingredientsText: 'Water, mango pulp, sugar',
+    allergens: [],
+    nutrition: {
+      basis: 'per_100g',
+      servingSize: '200 ml',
+      caloriesKcal: 90,
+      proteinG: 0.5,
+      carbsG: 21,
+      sugarsG: 19,
+      fiberG: 0.2,
+      fatG: 0,
+      saturatedFatG: 0,
+      sodiumMg: 20,
+    },
+    sourceUrl: null,
+    imageUrl: null,
+    hasCompleteMacros: true,
+    sourceName: 'Custom',
+  };
+
+  const baselineProfile: HealthProfile = {
+    name: 'Test',
+    age: 35,
+    conditions: [],
+    goals: [],
+    allergies: [],
+    dietaryPreferences: [],
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+  const vitalsProfile: HealthProfile = {
+    ...baselineProfile,
+    vitals: { hba1cPct: 7.4 },
+    familyHistory: ['Type 2 diabetes'],
+  };
+
+  const baseScore = rankFoodsForProfile([highSugarFood], baselineProfile)[0].score;
+  const vitalsScore = rankFoodsForProfile([highSugarFood], vitalsProfile)[0].score;
+  assert.ok(vitalsScore < baseScore, `Expected vitalsScore (${vitalsScore}) < baseScore (${baseScore})`);
+});

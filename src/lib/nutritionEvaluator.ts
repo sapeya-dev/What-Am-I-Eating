@@ -31,9 +31,9 @@ const ALLERGEN_KEYWORDS: Record<string, string[]> = {
     'brazil nut',
     'tree nut',
   ],
-  'milk / dairy': ['milk', 'dairy', 'lactose', 'whey', 'casein', 'cheese', 'butter', 'cream', 'yogurt'],
+  'milk / dairy': ['milk', 'dairy', 'lactose', 'whey', 'casein', 'cheese', 'butter', 'cream', 'yogurt', 'curd', 'dahi', 'ghee', 'paneer', 'khoya', 'mawa', 'buttermilk', 'lassi', 'kulfi'],
   eggs: ['egg', 'albumin', 'ovalbumin', 'mayonnaise'],
-  'wheat / gluten': ['wheat', 'gluten', 'barley', 'rye', 'spelt', 'semolina', 'malt'],
+  'wheat / gluten': ['wheat', 'gluten', 'barley', 'rye', 'spelt', 'semolina', 'malt', 'maida', 'atta', 'suji', 'sooji', 'rava', 'vermicelli', 'seviyan'],
   soy: ['soy', 'soya', 'soybean', 'edamame', 'tofu', 'lecithin'],
   fish: ['fish', 'salmon', 'tuna', 'cod', 'anchovy', 'sardine', 'pollock'],
   shellfish: ['shellfish', 'shrimp', 'prawn', 'crab', 'lobster', 'clam', 'mussel', 'oyster', 'scallop'],
@@ -41,11 +41,11 @@ const ALLERGEN_KEYWORDS: Record<string, string[]> = {
 };
 
 const DIET_CONFLICT_KEYWORDS: Record<string, string[]> = {
-  vegan: ['milk', 'dairy', 'whey', 'cheese', 'butter', 'cream', 'egg', 'honey', 'gelatin', 'beef', 'pork', 'chicken', 'turkey', 'fish', 'salmon', 'tuna', 'shrimp', 'lard'],
-  vegetarian: ['beef', 'pork', 'chicken', 'turkey', 'lamb', 'veal', 'bacon', 'ham', 'gelatin', 'fish', 'salmon', 'tuna', 'anchovy', 'shrimp', 'crab', 'lobster', 'lard'],
-  pescatarian: ['beef', 'pork', 'chicken', 'turkey', 'lamb', 'veal', 'bacon', 'ham', 'gelatin', 'lard'],
-  'gluten-free': ['wheat', 'gluten', 'barley', 'rye', 'spelt', 'semolina', 'malt'],
-  'dairy-free': ['milk', 'dairy', 'lactose', 'whey', 'casein', 'cheese', 'butter', 'cream', 'yogurt'],
+  vegan: ['milk', 'dairy', 'whey', 'cheese', 'butter', 'cream', 'curd', 'dahi', 'ghee', 'paneer', 'khoya', 'mawa', 'buttermilk', 'lassi', 'egg', 'honey', 'gelatin', 'beef', 'pork', 'mutton', 'goat', 'chicken', 'turkey', 'duck', 'fish', 'salmon', 'tuna', 'shrimp', 'prawn', 'crab', 'lobster', 'squid', 'lard'],
+  vegetarian: ['beef', 'pork', 'mutton', 'goat', 'chicken', 'turkey', 'duck', 'lamb', 'veal', 'bacon', 'ham', 'keema', 'gelatin', 'fish', 'salmon', 'tuna', 'anchovy', 'shrimp', 'prawn', 'crab', 'lobster', 'squid', 'calamari', 'octopus', 'lard'],
+  pescatarian: ['beef', 'pork', 'mutton', 'goat', 'chicken', 'turkey', 'duck', 'lamb', 'veal', 'bacon', 'ham', 'keema', 'gelatin', 'lard'],
+  'gluten-free': ['wheat', 'gluten', 'barley', 'rye', 'spelt', 'semolina', 'malt', 'maida', 'atta', 'suji', 'sooji', 'rava', 'vermicelli', 'seviyan', 'roti', 'chapati', 'naan', 'parotta', 'dalia'],
+  'dairy-free': ['milk', 'dairy', 'lactose', 'whey', 'casein', 'cheese', 'butter', 'cream', 'yogurt', 'curd', 'dahi', 'ghee', 'paneer', 'khoya', 'mawa', 'buttermilk', 'lassi'],
   'halal-conscious': ['pork', 'bacon', 'ham', 'lard', 'gelatin', 'alcohol', 'wine', 'beer', 'rum'],
 };
 
@@ -827,9 +827,9 @@ export function buildAutoGraspSpokenMessage(
           findings,
           language: activeLang,
           isHeavyMeat: detectHeavyMeatOrNonVeg(product.productName, product.ingredientsText),
-          caresAboutSodium: findings.some((f) => f.id === 'sodium-high' && f.category === 'condition'),
-          caresAboutSugar: findings.some((f) => f.id === 'sugar-high' && f.category === 'condition'),
-          caresAboutSatFat: findings.some((f) => f.id === 'satfat-high' && f.category === 'condition'),
+          caresAboutSodium: findings.some((f) => (f.id === 'sodium-high' && f.category === 'condition') || f.id === 'vitals-bp-watch'),
+          caresAboutSugar: findings.some((f) => (f.id === 'sugar-high' && f.category === 'condition') || f.id === 'vitals-sugar-watch'),
+          caresAboutSatFat: findings.some((f) => (f.id === 'satfat-high' && f.category === 'condition') || f.id === 'vitals-chol-watch'),
         });
   }
 
