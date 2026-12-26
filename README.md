@@ -9,15 +9,9 @@
 
 A privacy-first food awareness web app that identifies packaged products, fresh produce, snacks, and meals, checks them against your personal health profile, family history, and recorded health readings, and reads guidance aloud in **English** or **Tamil**.
 
-> **Live Demo:** _Coming soon 
-
 ## Why I Built This
 
 I'm not a professional developer—I built **What Am I Eating** because understanding what's actually in our food can help prevent and manage many everyday health issues. I'm sharing it openly so anyone can use it for free, and so developers and nutrition enthusiasts can help improve it and make it even better.
-
-<!-- Add a screenshot or GIF of the app here:
-![What Am I Eating demo](public/demo.png)
--->
 
 ## Key Features
 
